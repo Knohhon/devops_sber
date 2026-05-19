@@ -7,7 +7,6 @@ pipeline {
     }
 
     triggers {
-        // Запускать каждые 30 минут (опционально, можно убрать)
         cron('H/30 * * * *')
     }
 
@@ -29,7 +28,6 @@ pipeline {
                     echo "\n========== СОСТОЯНИЕ ЖЕСТКИХ ДИСКОВ =========="
                 }
 
-                // Информация о разделах: размер, использовано, свободно, % использования
                 sh '''
                     echo ""
                     echo "--- Использование дисковых разделов (df -hT) ---"
@@ -51,7 +49,6 @@ pipeline {
                 script {
                     echo "\n========== ПРОЦЕСС С МАКСИМАЛЬНЫМ ПОТРЕБЛЕНИЕМ ПАМЯТИ =========="
 
-                    // Получаем процесс, потребляющий больше всего памяти (RSS)
                     def topProcess = sh(
                         script: '''
                             ps -eo pid,user,%mem,%cpu,rss,comm --sort=-rss --no-headers | head -n 1
@@ -67,7 +64,8 @@ pipeline {
                         def cpuPct    = parts[3]
                         def rssKb     = parts[4] as Long
                         def procName  = parts[5..-1].join(' ')
-                        def rssMb     = (rssKb / 1024).trunc(2)
+                        // setScale вместо trunc() — корректно работает с BigDecimal в sandbox
+                        def rssMb     = (rssKb / 1024).setScale(2, java.math.RoundingMode.HALF_UP)
 
                         echo "----------------------------------------"
                         echo "Название процесса : ${procName}"
@@ -80,7 +78,6 @@ pipeline {
                         echo "Не удалось распарсить вывод ps: ${topProcess}"
                     }
 
-                    // Дополнительно: топ-5 процессов по памяти для контекста
                     echo "\n--- ТОП-5 процессов по использованию памяти ---"
                     sh '''
                         printf "%-8s %-12s %-6s %-6s %-10s %s\\n" "PID" "USER" "%MEM" "%CPU" "RSS(MB)" "COMMAND"
