@@ -64,8 +64,8 @@ pipeline {
                         def cpuPct    = parts[3]
                         def rssKb     = parts[4] as Long
                         def procName  = parts[5..-1].join(' ')
-                        // setScale вместо trunc() — корректно работает с BigDecimal в sandbox
-                        def rssMb     = (rssKb / 1024).setScale(2, java.math.RoundingMode.HALF_UP)
+                        // Делим на 1024.0d (Double), форматируем без BigDecimal — sandbox-safe
+                        def rssMb     = String.format('%.2f', rssKb / 1024.0d)
 
                         echo "----------------------------------------"
                         echo "Название процесса : ${procName}"
